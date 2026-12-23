@@ -7,7 +7,7 @@ export DOTNET_NOLOGO := 1
 export DOTNET_CLI_TELEMETRY_OPTOUT := 1
 export NG_CLI_ANALYTICS := false
 
-.PHONY: help setup up down reset-data dev test test-dotnet test-web test-int lint lint-dotnet lint-web fmt build doctor psql mongo-shell
+.PHONY: help setup up down reset-data dev test test-dotnet test-web test-int lint lint-dotnet lint-web fmt build doctor psql mongo-shell migration samples
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -15,7 +15,7 @@ help: ## List targets
 setup: ## Install toolchains (mise), restore .NET packages, install web dependencies
 	mise install
 	$(DOTNET) restore $(SLN)
-	$(PNPM) -C web install
+	$(DOTNET) tool restore
 	$(PNPM) -C web install --frozen-lockfile
 
 .env:
@@ -70,3 +70,11 @@ psql: ## psql into the local Postgres
 
 mongo-shell: ## mongosh into the local Mongo
 	docker compose exec mongo mongosh claims_assist
+
+
+migration: ## Add an EF Core migration: make migration NAME=AddSomething
+	@test -n "$(NAME)" || { echo "usage: make migration NAME=<PascalCaseName>"; exit 1; }
+	$(MISE) dotnet ef migrations add $(NAME) -p src/ClaimsAssist.Infrastructure -s src/ClaimsAssist.Api -o Persistence/Migrations
+
+samples: ## Regenerate the synthetic sample claims in samples/ (stdlib Python)
+	python3 scripts/make-samples.py
