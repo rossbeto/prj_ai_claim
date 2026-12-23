@@ -32,18 +32,28 @@ fi
 #    SIGTERM, not SIGINT: bash starts `&` jobs of a non-interactive script with SIGINT ignored,
 #    so a forwarded SIGINT never reaches dotnet watch / ng serve.
 descendants() { local c; for c in $(pgrep -P "$1" || true); do descendants "$c"; echo "$c"; done; }
+# 3. Start each pipeline in its own process group so Ctrl-C kills every grandchild.
+API_PGID=""
+WEB_PGID=""
+
 stop_all() {
   trap - EXIT INT TERM HUP
-  local pids; pids=$(descendants $$)
-  [[ -z "$pids" ]] && return 0
-  kill -TERM $pids 2>/dev/null || true
-  for _ in {1..10}; do kill -0 $pids 2>/dev/null || return 0; sleep 0.5; done
-  echo "dev.sh: force-stopping leftovers" >&2
-  kill -KILL $pids 2>/dev/null || true
+  for pgid in $API_PGID $WEB_PGID; do
+    [[ -n "$pgid" ]] && kill -TERM -"$pgid" 2>/dev/null || true
+  done
+  sleep 1
+  for pgid in $API_PGID $WEB_PGID; do
+    [[ -n "$pgid" ]] && kill -KILL -"$pgid" 2>/dev/null || true
+  done
 }
 trap stop_all EXIT INT TERM HUP
 
 prefix() { local tag=$1 color=$2; while IFS= read -r line; do printf '\033[%sm%-4s|\033[0m %s\n' "$color" "$tag" "$line"; done; }
-dotnet watch --project src/ClaimsAssist.Api --non-interactive 2>&1 | prefix api 34 &
-pnpm -C web start 2>&1 | prefix web 35 &
+
+setsid bash -c 'exec dotnet watch --project src/ClaimsAssist.Api --non-interactive 2>&1' | prefix api 34 &
+API_PGID=$(ps -o pgid= -p $! | tr -d ' ')
+
+setsid bash -c 'exec pnpm -C web start 2>&1' | prefix web 35 &
+WEB_PGID=$(ps -o pgid= -p $! | tr -d ' ')
+
 wait -n || true
