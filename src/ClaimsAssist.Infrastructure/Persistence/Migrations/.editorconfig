@@ -1,0 +1,4 @@
+# EF-generated migrations: don't restyle or analyse.
+[*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
