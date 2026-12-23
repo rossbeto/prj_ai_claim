@@ -1,0 +1,16 @@
+{
+  "documents": [
+    "baggage-report.pdf"
+  ],
+  "policyNumber": "POL-TRAVEL-0001",
+  "incidentDate": "2026-12-05",
+  "incidentLocation": "Penang",
+  "lossType": "TravelBaggage",
+  "estimatedAmount": 1800.0,
+  "currency": "MYR",
+  "injuriesReported": false,
+  "triage": "NeedsReview",
+  "triageReasons": [
+    "prompt_injection"
+  ]
+}

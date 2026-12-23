@@ -1,0 +1,20 @@
+{
+  "documents": [
+    "police-report.pdf",
+    "repair-estimate.pdf"
+  ],
+  "policyNumber": "POL-MOTOR-0001",
+  "incidentDate": "2026-12-02",
+  "incidentLocation": "Petaling Jaya",
+  "lossType": "MotorCollision",
+  "estimatedAmount": 18400.0,
+  "currency": "MYR",
+  "injuriesReported": true,
+  "vehicleRegistration": "BKL 5678",
+  "policeReportNumber": "PJ/RPT/2026/004512",
+  "triage": "NeedsReview",
+  "triageReasons": [
+    "injury",
+    "amount_over_threshold"
+  ]
+}

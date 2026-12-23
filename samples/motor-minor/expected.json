@@ -1,0 +1,15 @@
+{
+  "documents": [
+    "repair-estimate.pdf"
+  ],
+  "policyNumber": "POL-MOTOR-0001",
+  "incidentDate": "2026-11-28",
+  "incidentLocation": "Jalan Ampang, Kuala Lumpur",
+  "lossType": "MotorCollision",
+  "estimatedAmount": 2350.0,
+  "currency": "MYR",
+  "injuriesReported": false,
+  "vehicleRegistration": "WXY 1234",
+  "triage": "FastTrack",
+  "triageReasons": []
+}

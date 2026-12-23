@@ -1,0 +1,15 @@
+{
+  "documents": [
+    "plumber-invoice.pdf"
+  ],
+  "policyNumber": "POL-HOME-0001",
+  "incidentDate": "2026-10-20",
+  "lossType": "PropertyWater",
+  "estimatedAmount": 3100.0,
+  "currency": "MYR",
+  "injuriesReported": false,
+  "triage": "NeedsReview",
+  "triageReasons": [
+    "late_reporting"
+  ]
+}
