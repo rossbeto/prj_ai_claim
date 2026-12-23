@@ -1,0 +1,3 @@
+# Test names read as sentences (Method_does_X_when_Y).
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none

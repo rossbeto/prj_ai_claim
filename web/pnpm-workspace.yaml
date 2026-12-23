@@ -10,6 +10,7 @@ minimumReleaseAgeExclude:
   - cacheable@2.6.0
   - file-entry-cache@11.1.7
   - flat-cache@6.1.25
+  - '@cacheable/utils@2.5.2'
 overrides:
   undici: 8.14.1
 
@@ -18,4 +19,3 @@ allowBuilds:
   esbuild: false
   lmdb: false
   msgpackr-extract: false
-
