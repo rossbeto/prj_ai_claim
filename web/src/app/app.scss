@@ -1,0 +1,33 @@
+.toolbar {
+  gap: 0.5rem;
+}
+
+.title {
+  font-weight: 500;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.api-state {
+  font: var(--mat-sys-label-large);
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+
+  &.ok {
+    background: #d7f5dd;
+    color: #0b5d1e;
+  }
+
+  &.down {
+    background: #ffdad6;
+    color: #93000a;
+  }
+}
+
+.content {
+  padding: 1.5rem;
+}

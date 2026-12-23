@@ -1,0 +1,5 @@
+{
+  "/api": { "target": "http://127.0.0.1:17001", "secure": false },
+  "/healthz": { "target": "http://127.0.0.1:17001", "secure": false },
+  "/readyz": { "target": "http://127.0.0.1:17001", "secure": false }
+}
