@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ClaimsAssist.Domain\ClaimsAssist.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClaimsAssist.Api/ClaimsAssist.Api.csproj" />
+    <Project Path="src/ClaimsAssist.Application/ClaimsAssist.Application.csproj" />
+    <Project Path="src/ClaimsAssist.Domain/ClaimsAssist.Domain.csproj" />
+    <Project Path="src/ClaimsAssist.Infrastructure/ClaimsAssist.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClaimsAssist.IntegrationTests/ClaimsAssist.IntegrationTests.csproj" />
+    <Project Path="tests/ClaimsAssist.UnitTests/ClaimsAssist.UnitTests.csproj" />
+  </Folder>
+</Solution>
