@@ -1,0 +1,35 @@
+name: claims-assist
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: claims_assist
+      POSTGRES_USER: claims_assist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (make up copies .env.example)}
+    ports: ["127.0.0.1:${PG_PORT_HOST:-17432}:5432"]
+    volumes: [pg-data:/var/lib/postgresql]   # Postgres 18 layout (not .../data)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claims_assist -d claims_assist"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+
+  mongo:
+    image: mongo:8
+    # Local only, bound to 127.0.0.1, no auth (a documented dev-only shortcut).
+    ports: ["127.0.0.1:${MONGO_PORT_HOST:-17017}:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+
+volumes:
+  pg-data:
+  mongo-data:
