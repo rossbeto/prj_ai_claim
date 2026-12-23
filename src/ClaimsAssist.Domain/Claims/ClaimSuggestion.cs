@@ -2,7 +2,7 @@ using ClaimsAssist.Domain.Policies;
 
 namespace ClaimsAssist.Domain.Claims;
 
-/// <summary>The AI's structured reading of a claim (Phase 003). Never final by itself.</summary>
+/// <summary>The AI's structured reading of a claim . Never final by itself.</summary>
 public sealed record ClaimSuggestion(
     DateOnly? IncidentDate,
     string? IncidentLocation,
@@ -22,7 +22,7 @@ public sealed record ClaimSuggestion(
 /// <summary>A verbatim quote from the narrative or a document that supports one extracted field.</summary>
 public sealed record Evidence(string Field, string Quote);
 
-/// <summary>The outcome of the deterministic triage rules (Phase 003) with stable reason codes.</summary>
+/// <summary>The outcome of the deterministic triage ruleswith stable reason codes.</summary>
 public sealed record TriageResult(TriageOutcome Outcome, IReadOnlyList<TriageReason> Reasons);
 
 public sealed record TriageReason(string Code, string Message);

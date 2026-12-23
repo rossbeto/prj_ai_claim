@@ -1,6 +1,6 @@
 namespace ClaimsAssist.Api.Endpoints;
 
-/// <summary>Ops endpoints. <c>/healthz</c> is liveness (no dependencies); <c>/readyz</c> gets real checks in Phase 002.</summary>
+/// <summary>Ops endpoints. <c>/healthz</c> is liveness (no dependencies); <c>/readyz</c> gets real checks in .</summary>
 public static class HealthEndpoints
 {
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
