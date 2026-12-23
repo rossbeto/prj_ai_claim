@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+# Node / Angular / Playwright
+node_modules/
+dist/
+.angular/
+coverage/
+playwright-report/
+test-results/
+# local
+.env
+.idea/
+.vscode/
+*.swp
