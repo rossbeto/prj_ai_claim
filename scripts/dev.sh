@@ -28,25 +28,29 @@ if (( limit < 512 )); then
   echo "      To raise it: echo fs.inotify.max_user_instances=512 | sudo tee /etc/sysctl.d/60-inotify.conf && sudo sysctl --system" >&2
 fi
 
-# 3. Start both; on exit stop every descendant (SIGTERM first, SIGKILL after 5 s).
-#    SIGTERM, not SIGINT: bash starts `&` jobs of a non-interactive script with SIGINT ignored,
-#    so a forwarded SIGINT never reaches dotnet watch / ng serve.
-descendants() { local c; for c in $(pgrep -P "$1" || true); do descendants "$c"; echo "$c"; done; }
+# 3. Run each service in its own detached session (setsid) so its PGID == its PID,
+#    then kill the entire process group (-$PGID) on exit.
+prefix() { local tag=$1 color=$2; while IFS= read -r line; do printf '\033[%sm%-4s|\033[0m %s\n' "$color" "$tag" "$line"; done; }
+
+# setsid + > >(...): setsid makes dotnet watch the leader of a brand-new process group whose PGID equals $API_PGID—and because setsid detaches from the TTY, dotnet watch never freezes with SIGTTIN (unlike set -m).
+setsid dotnet watch --project src/ClaimsAssist.Api --non-interactive > >(prefix api 34) 2>&1 &
+API_PGID=$!
+
+setsid pnpm -C web start > >(prefix web 35) 2>&1 &
+WEB_PGID=$!
+
 stop_all() {
   trap - EXIT INT TERM HUP
-  local pids; pids=$(descendants $$)
-  [[ -z "$pids" ]] && return 0
-  kill -TERM $pids 2>/dev/null || true
-  for _ in {1..10}; do kill -0 $pids 2>/dev/null || return 0; sleep 0.5; done
+  kill -TERM -"$API_PGID" -"$WEB_PGID" 2>/dev/null || true
+  for _ in {1..10}; do
+    kill -0 -"$API_PGID" -"$WEB_PGID" 2>/dev/null || return 0
+    sleep 0.5
+  done
   echo "dev.sh: force-stopping leftovers" >&2
-  kill -KILL $pids 2>/dev/null || true
-
-  # Kill the detached ClaimsAssist.Api process holding port 17001 (and 17000 if needed)
-  fuser -k 17000/tcp 17001/tcp >/dev/null 2>&1 || true
+  kill -KILL -"$API_PGID" -"$WEB_PGID" 2>/dev/null || true
 }
 trap stop_all EXIT INT TERM HUP
 
-prefix() { local tag=$1 color=$2; while IFS= read -r line; do printf '\033[%sm%-4s|\033[0m %s\n' "$color" "$tag" "$line"; done; }
-dotnet watch --project src/ClaimsAssist.Api --non-interactive 2>&1 | prefix api 34 &
-pnpm -C web start 2>&1 | prefix web 35 &
-wait -n || true
+echo "api $API_PGID" "web $WEB_PGID"
+wait -n "$API_PGID" "$WEB_PGID" || true
+
