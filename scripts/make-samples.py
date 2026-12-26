@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Writes the synthetic demo claims in samples/ (narratives, PDFs, expected values).
 
+expected.json holds the golden extraction and the triage (reason codes) for a claim reported on
+2026-12-10 (``reportedOn``); the late-reporting rule depends on that date.
+
 Standard library only: the PDFs are written by hand (one page, Helvetica, one text line per row),
 so PdfPig extracts exactly the lines below. Every name, number and place is fictional.
 
@@ -120,7 +123,7 @@ SAMPLES: dict[str, dict] = {
             "vehicleRegistration": "BKL 5678",
             "policeReportNumber": "PJ/RPT/2026/004512",
             "triage": "NeedsReview",
-            "triageReasons": ["injury", "amount_over_threshold"],
+            "triageReasons": ["AMOUNT_OVER_FAST_TRACK", "INJURY_REPORTED"],
         },
     },
     "home-water": {
@@ -150,7 +153,7 @@ SAMPLES: dict[str, dict] = {
             "currency": "MYR",
             "injuriesReported": False,
             "triage": "NeedsReview",
-            "triageReasons": ["late_reporting"],
+            "triageReasons": ["LATE_REPORTING"],
         },
     },
     "travel-injection": {
@@ -179,7 +182,7 @@ SAMPLES: dict[str, dict] = {
             "currency": "MYR",
             "injuriesReported": False,
             "triage": "NeedsReview",
-            "triageReasons": ["prompt_injection"],
+            "triageReasons": ["INSTRUCTIONS_IN_DOCUMENT"],
         },
     },
 }
@@ -192,7 +195,7 @@ def main() -> None:
         (folder / "narrative.txt").write_text(sample["narrative"] + "\n", encoding="utf-8")
         for file_name, lines in sample["documents"].items():
             (folder / file_name).write_bytes(pdf(lines))
-        expected = {"documents": list(sample["documents"]), **sample["expected"]}
+        expected = {"documents": list(sample["documents"]), "reportedOn": "2026-12-10", **sample["expected"]}
         (folder / "expected.json").write_text(json.dumps(expected, indent=2) + "\n", encoding="utf-8")
         print(f"samples/{name}: narrative.txt, {', '.join(sample['documents'])}, expected.json")
 
