@@ -148,6 +148,19 @@ public sealed class Claim
         });
     }
 
+    /// <summary>
+    /// The AI could not be reached: back to <c>Submitted</c> without using up an attempt, so a stopped model
+    /// never fails claims. No audit event (the worker retries with back-off; each try is in <c>ai_runs</c>).
+    /// </summary>
+    public void Postpone(string reason)
+    {
+        Require(ClaimStatus.Processing, "postpone");
+        Status = ClaimStatus.Submitted;
+        ProcessingAttempts = Math.Max(0, ProcessingAttempts - 1);
+        LeaseUntil = null;
+        LastError = reason;
+    }
+
     /// <summary>The adjuster's decision. Edits to the suggested fields are recorded one event per field.</summary>
     public void Decide(ReviewDecision decision, string adjuster, FinalClaimFields fields, string? note, DateTimeOffset now)
     {
