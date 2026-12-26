@@ -13,7 +13,7 @@ public sealed class ListClaims(IClaimRepository claims)
     }
 }
 
-public sealed class GetClaim(IClaimRepository claims, IPolicyRepository policies, IDocumentStore documents)
+public sealed class GetClaim(IClaimRepository claims, IPolicyRepository policies, IDocumentStore documents, IAiRunLog runs)
 {
     public async Task<ClaimDetailDto> HandleAsync(Guid id, CancellationToken ct)
     {
@@ -21,12 +21,15 @@ public sealed class GetClaim(IClaimRepository claims, IPolicyRepository policies
         var policy = await policies.GetAsync(claim.PolicyId, ct) ?? throw new NotFoundException("policy", claim.PolicyId.ToString());
         var docs = await documents.ListAsync(id, ct);
         var events = await claims.EventsAsync(id, ct);
+        var aiRuns = await runs.ListAsync(id, ct);
         return new ClaimDetailDto(
             claim.Id, claim.Number.Value, claim.Status, claim.ReportedAt, claim.Narrative, PolicyDto.From(policy),
             [.. docs.Select(d => new DocumentDto(d.Id, d.FileName, d.ContentType, d.Size, d.Pages, d.Text.Length, d.Text))],
             claim.Suggestion, claim.Triage, claim.Final, claim.ProcessingAttempts, claim.LastError,
             claim.DecidedBy, claim.DecidedAt, claim.DecisionNote,
             [.. events.Select(e => new ClaimEventDto(e.At, e.Actor, e.Type, e.Data))],
+            [.. aiRuns.Select(r => new AiRunSummaryDto(r.Attempt, r.Call, r.Provider, r.Model, r.PromptVersion, r.StartedAt, r.DurationMs,
+                r.Outcome, r.ValidationErrors, r.EvidenceMisses, r.InputTokens, r.OutputTokens))],
             claim.Version);
     }
 }

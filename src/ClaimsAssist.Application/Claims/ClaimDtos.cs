@@ -46,6 +46,12 @@ public sealed record ClaimDetailDto(
     DateTimeOffset? DecidedAt,
     string? DecisionNote,
     IReadOnlyList<ClaimEventDto> Events,
+    IReadOnlyList<AiRunSummaryDto> AiRuns,
     uint Version);
+
+/// <summary>One model call, without the prompt and the raw output (those stay in the run log).</summary>
+public sealed record AiRunSummaryDto(
+    int Attempt, int Call, string Provider, string Model, string PromptVersion, DateTimeOffset StartedAt, long DurationMs,
+    string Outcome, IReadOnlyList<string> ValidationErrors, IReadOnlyList<string> EvidenceMisses, int InputTokens, int OutputTokens);
 
 public sealed record SubmitClaimResult(Guid Id, string ClaimNumber, ClaimStatus Status);

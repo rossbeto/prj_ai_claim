@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ClaimsAssist.Domain\ClaimsAssist.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Extraction\Prompts\*.md" />
+  </ItemGroup>
 </Project>
