@@ -1,3 +1,5 @@
+# Claims Assist: one entry point for developers and CI. `make help` lists the targets.
+# CI passes MISE= because its setup actions already put dotnet/node/pnpm on PATH.
 .DEFAULT_GOAL := help
 MISE ?= mise exec --
 DOTNET := $(MISE) dotnet
@@ -7,7 +9,7 @@ export DOTNET_NOLOGO := 1
 export DOTNET_CLI_TELEMETRY_OPTOUT := 1
 export NG_CLI_ANALYTICS := false
 
-.PHONY: help setup up down reset-data dev test test-dotnet test-web test-int lint lint-dotnet lint-web fmt build doctor psql mongo-shell migration samples
+.PHONY: help setup up down reset-data dev test test-dotnet test-web test-int lint lint-dotnet lint-web fmt build doctor psql mongo-shell migration samples test-local-llm
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -49,6 +51,13 @@ test-web: ## Angular unit tests (Vitest)
 test-int: ## Integration tests (Testcontainers: Postgres 18 + Mongo 8; needs Docker)
 	$(DOTNET) test --project tests/ClaimsAssist.IntegrationTests
 
+MODEL ?= qwen3:8b
+test-local-llm: ## Opt-in: the real local model on every sample (Ollama; MODEL=qwen3:8b to switch)
+	@rm -f tests/ClaimsAssist.IntegrationTests/bin/Debug/net10.0/local-llm-report.txt
+	RUN_LOCAL_LLM=1 LOCAL_LLM_MODEL=$(MODEL) $(DOTNET) test --project tests/ClaimsAssist.IntegrationTests -- \
+		--filter-namespace ClaimsAssist.IntegrationTests.LocalLlm; status=$$?; \
+		cat tests/ClaimsAssist.IntegrationTests/bin/Debug/net10.0/local-llm-report.txt 2>/dev/null; exit $$status
+
 lint: lint-dotnet lint-web ## Formatting + analyzers (.NET), ESLint (Angular)
 
 lint-dotnet:
@@ -70,7 +79,6 @@ psql: ## psql into the local Postgres
 
 mongo-shell: ## mongosh into the local Mongo
 	docker compose exec mongo mongosh claims_assist
-
 
 migration: ## Add an EF Core migration: make migration NAME=AddSomething
 	@test -n "$(NAME)" || { echo "usage: make migration NAME=<PascalCaseName>"; exit 1; }
