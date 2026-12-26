@@ -25,6 +25,9 @@ internal static class DemoSeeder
             [LossType.MotorCollision, LossType.MotorWindscreen], PolicyStatus.Cancelled),
     ];
 
+
+    internal static IReadOnlyList<Policy> All => Policies;
+
     public static async Task<int> SeedAsync(ClaimsDbContext db, CancellationToken ct)
     {
         var existing = await db.Policies.Select(p => p.PolicyNumber).ToListAsync(ct);

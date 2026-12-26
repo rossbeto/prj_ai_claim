@@ -15,6 +15,7 @@
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="MongoDB.Driver" />
     <PackageReference Include="PdfPig" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ClaimsAssist.UnitTests" />

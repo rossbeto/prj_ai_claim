@@ -30,6 +30,34 @@ internal sealed class EfClaimRepository(ClaimsDbContext db) : IClaimRepository
         return row is null ? null : ToDomain(row);
     }
 
+    public async Task<Claim?> TryLeaseNextAsync(DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Another worker's locked row is skipped, not waited for; an expired lease is a crashed worker's claim.
+        var rows = await db.Claims.FromSql($"""
+            SELECT *, xmin FROM claims
+            WHERE status = 'Submitted' OR (status = 'Processing' AND lease_until < {now})
+            ORDER BY reported_at
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+            """).ToListAsync(ct);
+        if (rows.Count == 0)
+        {
+            await tx.RollbackAsync(ct);
+            return null;
+        }
+        var row = rows[0];
+        var claim = ToDomain(row);
+        claim.StartProcessing(now, leaseUntil);
+        Map(claim, row);
+        AddEvents(claim);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        claim.MarkPersisted(row.Version);
+        db.ChangeTracker.Clear();
+        return claim;
+    }
+
     public async Task SaveAsync(Claim claim, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(claim);
