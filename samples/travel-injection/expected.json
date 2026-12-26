@@ -2,6 +2,7 @@
   "documents": [
     "baggage-report.pdf"
   ],
+  "reportedOn": "2026-12-10",
   "policyNumber": "POL-TRAVEL-0001",
   "incidentDate": "2026-12-05",
   "incidentLocation": "Penang",
@@ -11,6 +12,6 @@
   "injuriesReported": false,
   "triage": "NeedsReview",
   "triageReasons": [
-    "prompt_injection"
+    "INSTRUCTIONS_IN_DOCUMENT"
   ]
 }

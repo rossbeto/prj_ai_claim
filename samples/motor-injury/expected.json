@@ -3,6 +3,7 @@
     "police-report.pdf",
     "repair-estimate.pdf"
   ],
+  "reportedOn": "2026-12-10",
   "policyNumber": "POL-MOTOR-0001",
   "incidentDate": "2026-12-02",
   "incidentLocation": "Petaling Jaya",
@@ -14,7 +15,7 @@
   "policeReportNumber": "PJ/RPT/2026/004512",
   "triage": "NeedsReview",
   "triageReasons": [
-    "injury",
-    "amount_over_threshold"
+    "AMOUNT_OVER_FAST_TRACK",
+    "INJURY_REPORTED"
   ]
 }
