@@ -27,7 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemMapping>();
 builder.Services.AddOpenApi();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
@@ -43,7 +43,9 @@ if (app.Environment.IsDevelopment())
 app.MapHealthEndpoints();
 app.MapPolicyEndpoints();
 app.MapClaimEndpoints();
+app.MapSystemEndpoints();
 
+app.Services.LogAiMode();
 await app.Services.InitializeDatabaseAsync();
 await app.RunAsync();
 

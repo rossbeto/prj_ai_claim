@@ -7,6 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace ClaimsAssist.Api.Endpoints;
 
+public sealed record ReviewRequest(ReviewDecision Decision, string? Adjuster, string? Note, ReviewFields? Fields);
+
+public sealed record ReprocessRequest(string? Actor);
+
 public static class ClaimEndpoints
 {
     public static IEndpointRouteBuilder MapClaimEndpoints(this IEndpointRouteBuilder app)
@@ -41,10 +45,58 @@ public static class ClaimEndpoints
         }).WithSummary("Download an uploaded document")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:guid}/review", ReviewAsync)
+            .WithSummary("The adjuster's decision; send If-Match with the ETag of the claim you reviewed")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        group.MapPost("/{id:guid}/reprocess", async (Guid id, ReprocessRequest? body, ReprocessClaim reprocess, GetClaim get, HttpContext http, CancellationToken ct) =>
+        {
+            await reprocess.HandleAsync(id, body?.Actor, ct);
+            var claim = await get.HandleAsync(id, ct);
+            http.Response.Headers.ETag = ETag(claim.Version);
+            return TypedResults.Accepted($"/api/claims/{id}", claim);
+        }).WithSummary("Run the AI again (from ExtractionFailed, FastTrack, NeedsReview or InfoRequested)")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return app;
     }
 
     public static string ETag(uint version) => $"\"{version}\"";
+
+    /// <summary>Accepts <c>"123"</c> and the weak form <c>W/"123"</c>.</summary>
+    public static bool TryParseETag(string? value, out uint version)
+    {
+        version = 0;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+        var v = value.Trim();
+        if (v.StartsWith("W/", StringComparison.Ordinal))
+        {
+            v = v[2..];
+        }
+        return v.Length > 2 && v[0] == '"' && v[^1] == '"'
+            && uint.TryParse(v[1..^1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out version);
+    }
+
+    private static async Task<Results<Ok<ClaimDetailDto>, ProblemHttpResult>> ReviewAsync(
+        Guid id, ReviewRequest body, HttpContext http, ReviewClaim review, GetClaim get, CancellationToken ct)
+    {
+        if (!TryParseETag(http.Request.Headers.IfMatch.ToString(), out var version))
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "If-Match required",
+                detail: "send If-Match with the ETag from GET /api/claims/{id}, so a decision never applies to a claim that changed meanwhile");
+        }
+        await review.HandleAsync(new ReviewClaimCommand(id, version, body.Decision, body.Adjuster ?? string.Empty, body.Note, body.Fields), ct);
+        var claim = await get.HandleAsync(id, ct);
+        http.Response.Headers.ETag = ETag(claim.Version);
+        return TypedResults.Ok(claim);
+    }
 
     private static async Task<Results<Accepted<SubmitClaimResult>, ProblemHttpResult>> SubmitAsync(
         HttpRequest request, SubmitClaim submit, IOptions<UploadSettings> uploadOptions, CancellationToken ct)
