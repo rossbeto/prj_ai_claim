@@ -37,3 +37,39 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+h1 {
+  font: var(--mat-sys-headline-small);
+  margin: 0 0 1rem;
+}
+
+mark.evidence {
+  background: #fff1a8;
+  border-bottom: 2px solid #e0b400;
+  border-radius: 2px;
+  padding: 0 1px;
+  scroll-margin: 6rem;
+
+  &.flash {
+    animation: evidence-flash 1.2s ease-out 2;
+  }
+}
+
+@keyframes evidence-flash {
+  0%,
+  100% {
+    background: #fff1a8;
+  }
+  50% {
+    background: #ffb300;
+  }
+}

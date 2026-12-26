@@ -1,0 +1,303 @@
+@if (notFound()) {
+  <div class="empty" data-testid="not-found">
+    <h1>Claim not found</h1>
+    <a mat-stroked-button routerLink="/claims">Back to the queue</a>
+  </div>
+} @else if (claim(); as c) {
+  <header class="header">
+    <div class="title">
+      <a routerLink="/claims" mat-icon-button aria-label="Back to the queue"><mat-icon>arrow_back</mat-icon></a>
+      <h1 data-testid="claim-number">{{ c.claimNumber }}</h1>
+      <app-status-chip [status]="c.status" />
+    </div>
+    <div class="policy" data-testid="policy-summary">
+      <span><strong>{{ c.policy.policyNumber }}</strong> · {{ c.policy.holderName }} · {{ c.policy.product }}</span>
+      <span>{{ c.policy.periodStart | date: 'd MMM y' }} – {{ c.policy.periodEnd | date: 'd MMM y' }}</span>
+      <span>limit {{ c.policy.coverageLimit | money: c.policy.currency }}</span>
+      <span>reported {{ c.reportedAt | date: 'd MMM y, HH:mm' }}</span>
+    </div>
+    <div class="header-actions">
+      @for (d of c.documents; track d.id) {
+        <a mat-stroked-button [href]="sources()[$index + 1].downloadUrl" [attr.download]="d.fileName" data-testid="document-download">
+          <mat-icon>download</mat-icon> {{ d.fileName }}
+        </a>
+      }
+      @if (canReprocess()) {
+        <button mat-stroked-button (click)="reprocess()" [disabled]="busy()" data-testid="reprocess">
+          <mat-icon>refresh</mat-icon> Reprocess
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (conflict()) {
+    <div class="banner conflict" role="alert" data-testid="conflict">
+      <mat-icon aria-hidden="true">sync_problem</mat-icon>
+      This claim changed since you opened it. It has been reloaded: check it and decide again.
+    </div>
+  }
+
+  <div class="columns">
+    <section class="sources" aria-label="Sources">
+      @for (s of sources(); track s.key) {
+        <article class="source" [attr.data-testid]="'source-' + ($first ? 'narrative' : 'document')">
+          <h2>
+            <mat-icon aria-hidden="true">{{ $first ? 'chat' : 'description' }}</mat-icon>
+            {{ s.title }}
+          </h2>
+          <div class="text">@for (seg of s.segments; track $index) {@if (seg.fields.length) {<mark class="evidence" [attr.data-fields]="seg.fields.join(' ')" [title]="'Evidence for: ' + seg.fields.map(fieldLabel).join(', ')" data-testid="evidence-mark">{{ seg.text }}</mark>} @else {<span>{{ seg.text }}</span>}}</div>
+          @if (s.truncated) {
+            <p class="muted">The text is cut at 100,000 characters on screen; download the file for the rest.</p>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="ai" aria-label="AI suggestion and review">
+      @if (inProgress()) {
+        <div class="card progress" data-testid="processing">
+          <mat-progress-bar mode="indeterminate" />
+          <p>
+            Reading the claim with <strong>{{ system.model() }}</strong>…
+            @if (c.processingAttempts > 0) {
+              (attempt {{ c.processingAttempts }})
+            }
+          </p>
+          <p class="muted">{{ elapsedSeconds() }} s · a local model on CPU can take a minute or two.</p>
+        </div>
+      } @else if (c.status === 'ExtractionFailed') {
+        <div class="card failed" data-testid="extraction-failed">
+          <h2><mat-icon aria-hidden="true">error</mat-icon> The AI could not read this claim</h2>
+          <p>{{ c.lastError ?? 'unknown error' }}</p>
+          <p class="muted">Reprocess to try again, or review the claim manually.</p>
+        </div>
+      }
+
+      @if (c.triage; as t) {
+        <div class="card" data-testid="triage">
+          <h2>
+            Triage:
+            <span [class]="t.outcome === 'FastTrack' ? 'outcome fast' : 'outcome review'" data-testid="triage-outcome">
+              {{ t.outcome === 'FastTrack' ? 'fast track' : 'needs review' }}
+            </span>
+          </h2>
+          <app-reason-list [reasons]="t.reasons" />
+        </div>
+      }
+
+      @if (c.suggestion; as s) {
+        <div class="card" data-testid="suggestion">
+          <h2>AI suggestion</h2>
+          <p class="summary" data-testid="summary">{{ s.summary }}</p>
+          <div class="confidence" [class.low]="belowThreshold()">
+            <span>Confidence {{ s.confidence | number: '1.2-2' }}</span>
+            <mat-progress-bar mode="determinate" [value]="s.confidence * 100" aria-label="AI confidence" />
+          </div>
+          <dl class="extras">
+            @if (s.vehicleRegistration) {
+              <dt>{{ fieldLabel('vehicleRegistration') }}</dt>
+              <dd>{{ s.vehicleRegistration }} <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'vehicleRegistration' }" /></dd>
+            }
+            @if (s.policeReportNumber) {
+              <dt>{{ fieldLabel('policeReportNumber') }}</dt>
+              <dd>{{ s.policeReportNumber }} <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'policeReportNumber' }" /></dd>
+            }
+            @if (s.partiesInvolved.length) {
+              <dt>{{ fieldLabel('partiesInvolved') }}</dt>
+              <dd>{{ s.partiesInvolved.join('; ') }} <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'partiesInvolved' }" /></dd>
+            }
+            @if (s.missingInformation.length) {
+              <dt>Missing information</dt>
+              <dd data-testid="missing-info">{{ s.missingInformation.join('; ') }}</dd>
+            }
+            @if (s.fraudIndicators.length) {
+              <dt>Possible inconsistencies</dt>
+              <dd data-testid="fraud-indicators">{{ s.fraudIndicators.join('; ') }}</dd>
+            }
+          </dl>
+        </div>
+      }
+
+      @if (reviewable()) {
+        <form class="card review" [formGroup]="form" (ngSubmit)="decide('Approve')" data-testid="review-form">
+          <h2>Your review</h2>
+          <p class="muted">The AI suggests; you decide. Edits are recorded field by field.</p>
+          <div class="row">
+            <mat-form-field appearance="outline">
+              <mat-label>Incident date</mat-label>
+              <input matInput type="date" formControlName="incidentDate" data-testid="field-incidentDate" />
+            </mat-form-field>
+            <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'incidentDate' }" />
+          </div>
+          <div class="row">
+            <mat-form-field appearance="outline">
+              <mat-label>Location</mat-label>
+              <input matInput formControlName="incidentLocation" data-testid="field-incidentLocation" />
+            </mat-form-field>
+            <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'incidentLocation' }" />
+          </div>
+          <div class="row">
+            <mat-form-field appearance="outline">
+              <mat-label>Loss type</mat-label>
+              <mat-select formControlName="lossType" data-testid="field-lossType">
+                @for (t of lossTypes; track t) {
+                  <mat-option [value]="t">{{ lossTypeLabel(t) }}</mat-option>
+                }
+              </mat-select>
+              @if (form.controls.lossType.value && !c.policy.coveredLossTypes.includes(form.controls.lossType.value)) {
+                <mat-hint class="warn">not covered by this policy</mat-hint>
+              }
+            </mat-form-field>
+          </div>
+          <div class="row">
+            <mat-form-field appearance="outline" class="amount">
+              <mat-label>Estimated amount</mat-label>
+              <input matInput type="number" min="0" step="0.01" formControlName="estimatedAmount" data-testid="field-estimatedAmount" />
+              @if (form.controls.estimatedAmount.hasError('min')) {
+                <mat-error>Cannot be negative</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="currency">
+              <mat-label>Currency</mat-label>
+              <input matInput formControlName="currency" maxlength="3" data-testid="field-currency" />
+              @if (form.controls.currency.hasError('pattern')) {
+                <mat-error>3 letters</mat-error>
+              }
+            </mat-form-field>
+            <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'estimatedAmount' }" />
+          </div>
+          <div class="row">
+            <mat-checkbox formControlName="injuriesReported" data-testid="field-injuriesReported">Injuries reported</mat-checkbox>
+            <ng-container *ngTemplateOutlet="ev; context: { $implicit: 'injuriesReported' }" />
+          </div>
+          <mat-form-field appearance="outline" class="note">
+            <mat-label>Note (required to reject or request info)</mat-label>
+            <textarea matInput rows="3" formControlName="note" data-testid="field-note"></textarea>
+          </mat-form-field>
+          @if (!adjuster.name().trim()) {
+            <p class="warn">Type your name in the header to decide.</p>
+          }
+          <div class="decisions">
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="form.invalid || busy() || !adjuster.name().trim()"
+              data-testid="approve"
+            >
+              <mat-icon>check</mat-icon> Approve
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="decide('RequestInfo')"
+              [disabled]="form.invalid || busy() || noteMissing() || !adjuster.name().trim()"
+              data-testid="request-info"
+            >
+              <mat-icon>help</mat-icon> Request info
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              class="reject"
+              (click)="decide('Reject')"
+              [disabled]="form.invalid || busy() || noteMissing() || !adjuster.name().trim()"
+              data-testid="reject"
+            >
+              <mat-icon>block</mat-icon> Reject
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (decided()) {
+        <div class="card decision" data-testid="decision">
+          <h2>Decision: <app-status-chip [status]="c.status" /></h2>
+          <p>by <strong>{{ c.decidedBy }}</strong> · {{ c.decidedAt | date: 'd MMM y, HH:mm' }}</p>
+          @if (c.decisionNote) {
+            <p class="note-text">“{{ c.decisionNote }}”</p>
+          }
+          @if (c.final; as f) {
+            <dl class="extras">
+              <dt>Incident date</dt>
+              <dd>{{ f.incidentDate ?? '—' }}</dd>
+              <dt>Location</dt>
+              <dd>{{ f.incidentLocation ?? '—' }}</dd>
+              <dt>Loss type</dt>
+              <dd>{{ lossTypeLabel(f.lossType) }}</dd>
+              <dt>Amount</dt>
+              <dd data-testid="final-amount">{{ money(f.estimatedAmount, f.currency) }}</dd>
+              <dt>Injuries</dt>
+              <dd>{{ f.injuriesReported === null ? '—' : f.injuriesReported ? 'yes' : 'no' }}</dd>
+            </dl>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  <section class="card timeline" aria-label="Timeline">
+    <h2>Timeline</h2>
+    <ol data-testid="timeline">
+      @for (e of c.events; track $index) {
+        @let v = describeEvent(e);
+        <li [attr.data-type]="e.type">
+          <span class="when">{{ e.at | date: 'd MMM, HH:mm:ss' }}</span>
+          <span class="actor">{{ e.actor }}</span>
+          <span class="what">
+            <strong>{{ v.title }}</strong>
+            @for (d of v.details; track $index) {
+              <span class="detail">{{ d }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ol>
+    @if (c.aiRuns.length) {
+      <h3>Model calls</h3>
+      <div class="runs-scroll"><table class="runs" data-testid="ai-runs">
+        <thead>
+          <tr><th>Attempt · call</th><th>Model</th><th>Outcome</th><th>Duration</th><th>Tokens in / out</th><th>Problems</th></tr>
+        </thead>
+        <tbody>
+          @for (r of c.aiRuns; track $index) {
+            <tr>
+              <td>{{ r.attempt }} · {{ r.call }}</td>
+              <td>{{ r.provider }} · {{ r.model }} · {{ r.promptVersion }}</td>
+              <td>{{ r.outcome }}</td>
+              <td>{{ r.durationMs / 1000 | number: '1.1-1' }} s</td>
+              <td>{{ r.inputTokens }} / {{ r.outputTokens }}</td>
+              <td>{{ runProblems(r) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </section>
+
+  <ng-template #ev let-field>
+    @if (unsupported().has(field)) {
+      <mat-icon
+        class="ev missing"
+        [matTooltip]="'Quote not found in the sources: ' + quotesFor(field)"
+        [attr.data-testid]="'evidence-missing-' + field"
+        aria-hidden="false"
+        [attr.aria-label]="'Evidence for ' + fieldLabel(field) + ' not found'"
+        >warning</mat-icon
+      >
+    } @else if (cited().has(field)) {
+      <button
+        mat-icon-button
+        type="button"
+        class="ev"
+        (click)="showEvidence(field)"
+        [matTooltip]="'Show the quote: ' + quotesFor(field)"
+        [attr.aria-label]="'Show the evidence for ' + fieldLabel(field)"
+        [attr.data-testid]="'evidence-' + field"
+      >
+        <mat-icon>find_in_page</mat-icon>
+      </button>
+    }
+  </ng-template>
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}

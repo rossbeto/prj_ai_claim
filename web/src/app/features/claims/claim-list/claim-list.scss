@@ -1,0 +1,35 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+mat-button-toggle-group {
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.queue {
+  width: 100%;
+}
+
+.reason {
+  max-width: 28rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.more {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+  }
+}

@@ -1,0 +1,82 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+}
+
+.policy {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--mat-sys-surface-container);
+  margin-top: -0.5rem;
+}
+
+.covered,
+.hint,
+.size {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.cancelled {
+  color: #93000a;
+}
+
+.files {
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+.file-button {
+  cursor: pointer;
+  margin-right: 0.75rem;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  &:focus-within span {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+}
+
+.problem {
+  color: #93000a;
+  margin: 0.2rem 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pseudo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 1.25rem;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}

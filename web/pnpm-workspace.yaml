@@ -6,11 +6,6 @@ minimumReleaseAge: 10080
 # undici 8.14.0 (via jsdom) is blocked by the mirror (403); 8.14.1 is served but younger than 7 days.
 minimumReleaseAgeExclude:
   - undici@8.14.1
-  - '@cacheable/memory@2.2.2'
-  - cacheable@2.6.0
-  - file-entry-cache@11.1.7
-  - flat-cache@6.1.25
-  - '@cacheable/utils@2.5.2'
 overrides:
   undici: 8.14.1
 

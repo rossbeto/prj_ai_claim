@@ -3,11 +3,12 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
+    "start": "node scripts/copy-samples.mjs && ng serve",
+    "build": "node scripts/copy-samples.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "samples": "node scripts/copy-samples.mjs"
   },
   "private": true,
   "packageManager": "pnpm@12.26.0",

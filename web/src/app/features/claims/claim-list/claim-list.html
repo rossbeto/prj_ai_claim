@@ -1,0 +1,68 @@
+<div class="head">
+  <h1>Claims queue</h1>
+  <a mat-flat-button routerLink="/claims/new" data-testid="new-claim"><mat-icon>add</mat-icon> New claim</a>
+</div>
+
+<mat-button-toggle-group
+  [value]="current().key"
+  (change)="select($event.value)"
+  aria-label="Queue filter"
+  hideSingleSelectionIndicator
+  data-testid="queue-filter"
+>
+  @for (v of views; track v.key) {
+    <mat-button-toggle [value]="v.key" [attr.data-testid]="'filter-' + v.key">{{ v.label }}</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (page(); as p) {
+  @if (p.items.length) {
+    <table mat-table [dataSource]="p.items" class="queue" data-testid="claims-table">
+      <ng-container matColumnDef="claimNumber">
+        <th mat-header-cell *matHeaderCellDef>Claim</th>
+        <td mat-cell *matCellDef="let c">
+          <a [routerLink]="['/claims', c.id]" data-testid="claim-link">{{ c.claimNumber }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="policyNumber">
+        <th mat-header-cell *matHeaderCellDef>Policy</th>
+        <td mat-cell *matCellDef="let c">{{ c.policyNumber }}</td>
+      </ng-container>
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>Product</th>
+        <td mat-cell *matCellDef="let c">{{ c.product }}</td>
+      </ng-container>
+      <ng-container matColumnDef="reportedAt">
+        <th mat-header-cell *matHeaderCellDef>Reported</th>
+        <td mat-cell *matCellDef="let c" [title]="c.reportedAt">{{ relativeTime(c.reportedAt, now()) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let c"><app-status-chip [status]="c.status" /></td>
+      </ng-container>
+      <ng-container matColumnDef="topReason">
+        <th mat-header-cell *matHeaderCellDef>Top reason</th>
+        <td mat-cell *matCellDef="let c" class="reason">{{ c.topReason ?? '' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="confidence">
+        <th mat-header-cell *matHeaderCellDef>AI confidence</th>
+        <td mat-cell *matCellDef="let c">{{ c.confidence === null ? '—' : (c.confidence | number: '1.2-2') }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" [attr.data-testid]="'row-' + row.claimNumber"></tr>
+    </table>
+    @if (p.total > p.items.length) {
+      <p class="more">Showing the newest {{ p.items.length }} of {{ p.total }}.</p>
+    }
+  } @else {
+    <div class="empty" data-testid="queue-empty">
+      <mat-icon aria-hidden="true">inbox</mat-icon>
+      <p>No claims in “{{ current().label }}”.</p>
+      <a mat-stroked-button routerLink="/claims/new">Create a claim</a>
+    </div>
+  }
+}

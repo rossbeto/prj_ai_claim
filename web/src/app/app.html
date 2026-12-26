@@ -1,14 +1,35 @@
-<mat-toolbar color="primary" class="toolbar">
-  <mat-icon aria-hidden="true">assignment</mat-icon>
-  <span class="title">Claims Assist</span>
+<mat-toolbar class="toolbar">
+  <a routerLink="/claims" class="brand">
+    <mat-icon aria-hidden="true">assignment</mat-icon>
+    <span class="title">Claims Assist</span>
+  </a>
+  <nav class="nav">
+    <a mat-button routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" data-testid="nav-queue">Queue</a>
+    <a mat-button routerLink="/claims/new" routerLinkActive="active" data-testid="nav-new">New claim</a>
+  </nav>
   <span class="spacer"></span>
-  <span class="api-state" [class]="'api-state ' + health.state()" data-testid="api-state">
-    @switch (health.state()) {
-      @case ('ok') { API: ok · {{ health.version() }} }
-      @case ('down') { API: down }
-      @default { API: checking… }
-    }
-  </span>
+  <label class="adjuster">
+    <mat-icon aria-hidden="true">person</mat-icon>
+    <span class="visually-hidden">Adjuster name</span>
+    <input [value]="adjuster.name()" (input)="onAdjuster($event)" placeholder="Your name" data-testid="adjuster-name" />
+  </label>
+  @if (system.info(); as info) {
+    <span
+      class="ai-badge"
+      [class.fake]="system.isFake()"
+      data-testid="ai-badge"
+      [matTooltip]="system.isFake() ? 'Deterministic fake model, not a real AI' : (info.ai.local ? 'Local model' : 'Remote model') + ' · schema ' + info.ai.schemaVersion"
+    >
+      @if (system.isFake()) {
+        <mat-icon aria-hidden="true">warning</mat-icon>
+      }
+      AI: {{ info.ai.provider }} · {{ info.ai.model }} · {{ info.ai.promptVersion }}
+    </span>
+  } @else if (system.failed()) {
+    <span class="ai-badge down" data-testid="ai-badge">API unreachable</span>
+  } @else {
+    <span class="ai-badge" data-testid="ai-badge">AI: …</span>
+  }
 </mat-toolbar>
 <main class="content">
   <router-outlet />

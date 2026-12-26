@@ -1,0 +1,83 @@
+<div class="head">
+  <h1>New claim (first notice of loss)</h1>
+  <button mat-stroked-button [matMenuTriggerFor]="sampleMenu" [disabled]="loadingSample()" data-testid="fill-sample">
+    <mat-icon>science</mat-icon> Fill sample
+  </button>
+  <mat-menu #sampleMenu="matMenu">
+    @for (s of sampleList; track s.name) {
+      <button mat-menu-item (click)="fillSample(s.name)" [attr.data-testid]="'sample-' + s.name">{{ s.label }}</button>
+    }
+  </mat-menu>
+</div>
+
+@if (loadingSample() || submitting()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" class="form" data-testid="claim-form">
+  <mat-form-field appearance="outline">
+    <mat-label>Policy number or holder name</mat-label>
+    <input matInput formControlName="policyNumber" [matAutocomplete]="auto" data-testid="policy-input" autocomplete="off" />
+    <mat-autocomplete #auto="matAutocomplete">
+      @for (p of policies(); track p.id) {
+        <mat-option [value]="p.policyNumber">
+          <strong>{{ p.policyNumber }}</strong> · {{ p.holderName }} · {{ p.product }}
+          @if (p.status === 'Cancelled') {
+            <span class="cancelled">(cancelled)</span>
+          }
+        </mat-option>
+      }
+    </mat-autocomplete>
+    @if (form.controls.policyNumber.hasError('required')) {
+      <mat-error>Choose a policy</mat-error>
+    }
+  </mat-form-field>
+
+  @if (selectedPolicy(); as p) {
+    <div class="policy" data-testid="policy-card">
+      <div><strong>{{ p.holderName }}</strong> · {{ p.product }} · {{ p.status }}</div>
+      <div>Period {{ p.periodStart | date: 'd MMM y' }} – {{ p.periodEnd | date: 'd MMM y' }}</div>
+      <div>Limit {{ money(p.coverageLimit, p.currency) }} · deductible {{ money(p.deductible, p.currency) }}</div>
+      <div class="covered">Covers: {{ p.coveredLossTypes.map(lossTypeLabel).join(', ') }}</div>
+    </div>
+  }
+
+  <mat-form-field appearance="outline">
+    <mat-label>What happened?</mat-label>
+    <textarea matInput formControlName="narrative" rows="8" data-testid="narrative-input"></textarea>
+    <mat-hint align="end">{{ narrativeLength().length }} / {{ narrativeMax }}</mat-hint>
+    @if (form.controls.narrative.hasError('required')) {
+      <mat-error>Describe the incident</mat-error>
+    } @else if (form.controls.narrative.hasError('minlength')) {
+      <mat-error>At least 20 characters</mat-error>
+    } @else if (form.controls.narrative.hasError('maxlength')) {
+      <mat-error>At most {{ narrativeMax }} characters</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="files">
+    <label class="file-button">
+      <input type="file" multiple accept=".pdf,.txt" (change)="onFiles($event)" data-testid="file-input" />
+      <span class="pseudo-button"><mat-icon aria-hidden="true">attach_file</mat-icon> Add documents</span>
+    </label>
+    <span class="hint">PDF or TXT, up to {{ maxFiles }} files of 10 MB</span>
+    <ul data-testid="file-list">
+      @for (f of files(); track $index) {
+        <li>
+          <mat-icon aria-hidden="true">description</mat-icon>
+          {{ f.name }} <span class="size">{{ fileSize(f.size) }}</span>
+          <button mat-icon-button type="button" (click)="removeFile($index)" [attr.aria-label]="'Remove ' + f.name">
+            <mat-icon>close</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+    @for (p of fileProblems(); track p) {
+      <p class="problem">{{ p }}</p>
+    }
+  </div>
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="submitting()" data-testid="submit-claim">Submit claim</button>
+  </div>
+</form>
